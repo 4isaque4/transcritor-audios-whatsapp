@@ -14,15 +14,17 @@ public sealed class TranscriptionCoordinatorTests
             new FakeWorkspaceFactory(workspace),
             new FakeNormalizer(),
             new FakeTranscriber("texto reconhecido"),
+            new FakeDiarizer([new SpeakerInterval(TimeSpan.Zero, TimeSpan.FromSeconds(1), 4)]),
             status);
 
         var result = await sut.RunAsync(CancellationToken.None);
 
-        Assert.Equal("texto reconhecido", result.Text);
+        Assert.Equal("Pessoa 1: texto reconhecido", result.Text);
         Assert.True(workspace.Disposed);
         Assert.Equal(
             [TranscriptionStage.Exporting, TranscriptionStage.Normalizing,
-             TranscriptionStage.Transcribing, TranscriptionStage.Completed],
+             TranscriptionStage.Transcribing, TranscriptionStage.Diarizing,
+             TranscriptionStage.Completed],
             status.Stages);
     }
 
@@ -35,11 +37,29 @@ public sealed class TranscriptionCoordinatorTests
             new FakeWorkspaceFactory(workspace),
             new FakeNormalizer(),
             new FailingTranscriber(),
+            new FakeDiarizer([]),
             new FakeStatusSink());
 
         await Assert.ThrowsAsync<UserFacingException>(() => sut.RunAsync(CancellationToken.None));
 
         Assert.True(workspace.Disposed);
+    }
+
+    [Fact]
+    public async Task RunAsync_Preserves_Transcript_When_Diarization_Fails()
+    {
+        var sut = new TranscriptionCoordinator(
+            new FakeExporter(),
+            new FakeWorkspaceFactory(new FakeWorkspace()),
+            new FakeNormalizer(),
+            new FakeTranscriber("texto reconhecido"),
+            new FailingDiarizer(),
+            new FakeStatusSink());
+
+        var result = await sut.RunAsync(CancellationToken.None);
+
+        Assert.Contains("Aviso: não foi possível separar as vozes com segurança.", result.Text);
+        Assert.Contains("Pessoa 1: texto reconhecido", result.Text);
     }
 
     private sealed class FakeExporter : IAudioExporter
@@ -74,12 +94,26 @@ public sealed class TranscriptionCoordinatorTests
 
     private sealed class FakeTranscriber(string text) : ISpeechTranscriber
     {
-        public Task<string> TranscribeAsync(string wavPath, CancellationToken ct) => Task.FromResult(text);
+        public Task<IReadOnlyList<TimedTextSegment>> TranscribeAsync(string wavPath, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<TimedTextSegment>>(
+                [new TimedTextSegment(TimeSpan.Zero, TimeSpan.FromSeconds(1), text)]);
     }
 
     private sealed class FailingTranscriber : ISpeechTranscriber
     {
-        public Task<string> TranscribeAsync(string wavPath, CancellationToken ct)
+        public Task<IReadOnlyList<TimedTextSegment>> TranscribeAsync(string wavPath, CancellationToken ct)
+            => throw new UserFacingException("falhou");
+    }
+
+    private sealed class FakeDiarizer(IReadOnlyList<SpeakerInterval> intervals) : ISpeakerDiarizer
+    {
+        public Task<IReadOnlyList<SpeakerInterval>> DiarizeAsync(string wavPath, CancellationToken ct)
+            => Task.FromResult(intervals);
+    }
+
+    private sealed class FailingDiarizer : ISpeakerDiarizer
+    {
+        public Task<IReadOnlyList<SpeakerInterval>> DiarizeAsync(string wavPath, CancellationToken ct)
             => throw new UserFacingException("falhou");
     }
 

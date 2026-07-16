@@ -1,0 +1,13 @@
+sherpa-onnx speaker diarization models
+
+Segmentation model:
+  Source: https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2
+  File: segmentation/model.onnx
+  Size: 5992913 bytes
+  SHA-256: 220AD67CA923BEF2FA91F2390C786097BF305BCEB5E261D4AF67B38E938E1079
+
+Speaker embedding model:
+  Source: https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx
+  File: embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx
+  Size: 39593761 bytes
+  SHA-256: 1A331345F04805BADBB495C775A6DDFFCDD1A732567D5EC8B3D5749E3C7A5E4B

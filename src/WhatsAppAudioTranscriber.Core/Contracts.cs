@@ -5,6 +5,7 @@ public enum TranscriptionStage
     Exporting,
     Normalizing,
     Transcribing,
+    Diarizing,
     Completed,
     Failed
 }
@@ -35,7 +36,22 @@ public interface IAudioNormalizer
 
 public interface ISpeechTranscriber
 {
-    Task<string> TranscribeAsync(string wavPath, CancellationToken ct);
+    Task<IReadOnlyList<TimedTextSegment>> TranscribeAsync(string wavPath, CancellationToken ct);
+}
+
+public interface ISpeakerDiarizer
+{
+    Task<IReadOnlyList<SpeakerInterval>> DiarizeAsync(string wavPath, CancellationToken ct);
+}
+
+public interface IFileTranscriptionWorker
+{
+    Task<TranscriptionResult> RunFileAsync(string sourcePath, CancellationToken ct);
+}
+
+public interface IBatchStatusSink
+{
+    Task SetBatchItemAsync(int index, int total, string fileName, CancellationToken ct);
 }
 
 public interface IStatusSink

@@ -30,7 +30,7 @@ $dropShortcut = $shell.CreateShortcut($dropShortcutPath)
 $dropShortcut.TargetPath = Join-Path $installRoot 'WhatsAppAudioTranscriber.App.exe'
 $dropShortcut.WorkingDirectory = $installRoot
 $dropShortcut.IconLocation = Join-Path $installRoot 'WhatsAppAudioTranscriber.App.exe'
-$dropShortcut.Description = 'Arraste um arquivo de audio para transcrever localmente'
+$dropShortcut.Description = 'Arraste um ou mais arquivos de audio para transcrever e separar as vozes localmente'
 $dropShortcut.Save()
 
 Write-Output "Installed: $installRoot"

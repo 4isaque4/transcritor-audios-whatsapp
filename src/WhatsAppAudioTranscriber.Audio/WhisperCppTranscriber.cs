@@ -9,7 +9,7 @@ public sealed class WhisperCppTranscriber(
     WhisperPaths paths,
     bool preferVulkan) : ISpeechTranscriber
 {
-    public async Task<string> TranscribeAsync(string wavPath, CancellationToken ct)
+    public async Task<IReadOnlyList<TimedTextSegment>> TranscribeAsync(string wavPath, CancellationToken ct)
     {
         if (preferVulkan)
         {
@@ -23,12 +23,12 @@ public sealed class WhisperCppTranscriber(
         throw new UserFacingException("Nao foi possivel transcrever este audio.");
     }
 
-    private async Task<string?> RunAttemptAsync(string wavPath, bool cpuOnly, CancellationToken ct)
+    private async Task<IReadOnlyList<TimedTextSegment>?> RunAttemptAsync(string wavPath, bool cpuOnly, CancellationToken ct)
     {
         var outputPrefix = Path.Combine(
             Path.GetDirectoryName(wavPath) ?? string.Empty,
             Path.GetFileNameWithoutExtension(wavPath) + ".transcript");
-        var outputFile = outputPrefix + ".txt";
+        var outputFile = outputPrefix + ".json";
         if (File.Exists(outputFile)) File.Delete(outputFile);
 
         var arguments = new List<string>
@@ -36,9 +36,8 @@ public sealed class WhisperCppTranscriber(
             "-m", paths.Model,
             "-f", wavPath,
             "-l", "pt",
-            "-otxt",
+            "-oj",
             "-of", outputPrefix,
-            "-nt",
             "-np"
         };
         if (cpuOnly) arguments.Add("--no-gpu");
@@ -54,8 +53,8 @@ public sealed class WhisperCppTranscriber(
         if (result.ExitCode != 0 || !File.Exists(outputFile)) return null;
         try
         {
-            var text = (await File.ReadAllTextAsync(outputFile, ct)).Trim();
-            return string.IsNullOrWhiteSpace(text) ? null : text;
+            var segments = WhisperJsonParser.Parse(await File.ReadAllTextAsync(outputFile, ct));
+            return segments.Count == 0 ? null : segments;
         }
         finally
         {

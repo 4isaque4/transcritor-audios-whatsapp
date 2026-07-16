@@ -14,19 +14,21 @@ public partial class App : System.Windows.Application
     private OverlayWindow? overlay;
     private OverlayPresenter? presenter;
     private TranscriptionCoordinator? coordinator;
+    private BatchTranscriptionCoordinator? batchCoordinator;
+    private SherpaSpeakerDiarizer? diarizer;
     private HotkeyService? hotkey;
     private HwndSource? messageSource;
     private TrayIconService? tray;
     private CancellationTokenSource? currentRun;
-    private string? directFilePath;
+    private IReadOnlyList<string> directFilePaths = [];
     private int running;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        directFilePath = e.Args.FirstOrDefault();
-        if (directFilePath is null)
+        directFilePaths = AudioInputArguments.Collect(e.Args);
+        if (directFilePaths.Count == 0)
         {
             instanceMutex = new Mutex(initiallyOwned: true, "Local\\WhatsAppAudioTranscriber.Singleton", out var createdNew);
             if (!createdNew)
@@ -39,11 +41,15 @@ public partial class App : System.Windows.Application
         overlay = new OverlayWindow();
         presenter = new OverlayPresenter(overlay, new WpfClipboardService());
         overlay.CopyRequested += presenter.CopyResult;
-        overlay.RetryRequested += () => _ = directFilePath is null
+        overlay.RetryRequested += () => _ = directFilePaths.Count == 0
             ? TriggerAsync()
-            : TriggerFileAsync(directFilePath);
-        if (directFilePath is not null)
-            overlay.CloseRequested += () => Dispatcher.Invoke(Shutdown);
+            : TriggerFilesAsync(directFilePaths);
+        if (directFilePaths.Count > 0)
+            overlay.CloseRequested += () =>
+            {
+                currentRun?.Cancel();
+                Dispatcher.Invoke(Shutdown);
+            };
 
         try
         {
@@ -66,17 +72,23 @@ public partial class App : System.Windows.Application
                 processRunner,
                 new WhisperPaths(dependencies.WhisperCli, dependencies.WhisperModel),
                 preferVulkan: true);
+            diarizer = new SherpaSpeakerDiarizer(
+                new DiarizationPaths(
+                    dependencies.DiarizationSegmentation,
+                    dependencies.DiarizationEmbedding));
 
             coordinator = new TranscriptionCoordinator(
                 exporter,
                 new TemporaryWorkspaceFactory(jobsRoot),
                 normalizer,
                 transcriber,
+                diarizer,
                 presenter);
+            batchCoordinator = new BatchTranscriptionCoordinator(coordinator, presenter);
 
-            if (directFilePath is not null)
+            if (directFilePaths.Count > 0)
             {
-                await TriggerFileAsync(directFilePath);
+                await TriggerFilesAsync(directFilePaths);
                 return;
             }
 
@@ -92,7 +104,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex) when (ex is UserFacingException or FileNotFoundException)
         {
             await presenter.ShowErrorAsync(ex.Message);
-            if (directFilePath is null)
+            if (directFilePaths.Count == 0)
                 tray = new TrayIconService(CancelCurrent, ExitApplication);
         }
     }
@@ -104,6 +116,7 @@ public partial class App : System.Windows.Application
         hotkey?.Dispose();
         messageSource?.RemoveHook(WindowMessageHook);
         tray?.Dispose();
+        diarizer?.Dispose();
         overlay?.CloseForShutdown();
         instanceMutex?.ReleaseMutex();
         instanceMutex?.Dispose();
@@ -141,16 +154,18 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private async Task TriggerFileAsync(string path)
+    private async Task TriggerFilesAsync(IReadOnlyList<string> paths)
     {
-        if (coordinator is null || presenter is null) return;
+        if (batchCoordinator is null || presenter is null) return;
         if (Interlocked.Exchange(ref running, 1) == 1) return;
 
         currentRun = new CancellationTokenSource();
         try
         {
-            var result = await coordinator.RunFileAsync(path, currentRun.Token);
-            await presenter.ShowResultAsync(result.Text, result.Elapsed);
+            var result = await batchCoordinator.RunAsync(paths, currentRun.Token);
+            await presenter.ShowResultAsync(
+                BatchTranscriptFormatter.Format(result.Items),
+                result.Elapsed);
         }
         catch (UserFacingException ex)
         {

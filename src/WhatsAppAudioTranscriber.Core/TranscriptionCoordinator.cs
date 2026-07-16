@@ -8,7 +8,8 @@ public sealed class TranscriptionCoordinator(
     ITemporaryWorkspaceFactory workspaceFactory,
     IAudioNormalizer normalizer,
     ISpeechTranscriber transcriber,
-    IStatusSink status)
+    ISpeakerDiarizer diarizer,
+    IStatusSink status) : IFileTranscriptionWorker
 {
     public async Task<TranscriptionResult> RunAsync(CancellationToken ct)
     {
@@ -44,9 +45,27 @@ public sealed class TranscriptionCoordinator(
         var wav = await normalizer.NormalizeAsync(source, workspace.NewPath(".wav"), ct);
 
         await status.ReportAsync(TranscriptionStage.Transcribing, null, ct);
-        var text = await transcriber.TranscribeAsync(wav, ct);
+        var segments = await transcriber.TranscribeAsync(wav, ct);
+
+        IReadOnlyList<SpeakerInterval> speakerIntervals;
+        var diarizationWarning = false;
+        await status.ReportAsync(TranscriptionStage.Diarizing, null, ct);
+        try
+        {
+            speakerIntervals = await diarizer.DiarizeAsync(wav, ct);
+            diarizationWarning = speakerIntervals.Count == 0;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            speakerIntervals = [];
+            diarizationWarning = true;
+        }
+
+        var text = DiarizedTranscriptFormatter.Format(SpeakerTurnAligner.Align(segments, speakerIntervals));
+        if (diarizationWarning)
+            text = $"Aviso: não foi possível separar as vozes com segurança.{Environment.NewLine}{Environment.NewLine}{text}";
 
         await status.ReportAsync(TranscriptionStage.Completed, null, ct);
-        return new TranscriptionResult(text.Trim(), Stopwatch.GetElapsedTime(started));
+        return new TranscriptionResult(text, Stopwatch.GetElapsedTime(started));
     }
 }

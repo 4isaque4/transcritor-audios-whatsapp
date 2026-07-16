@@ -11,6 +11,10 @@ $required = @(
     'vendor\whisper\whisper-cli.exe',
     'vendor\whisper\whisper.dll',
     'vendor\models\ggml-large-v3-turbo-q5_0.bin',
+    'vendor\diarization\segmentation\model.onnx',
+    'vendor\diarization\embedding\3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx',
+    'sherpa-onnx-c-api.dll',
+    'onnxruntime.dll',
     'THIRD-PARTY-NOTICES.md'
 )
 

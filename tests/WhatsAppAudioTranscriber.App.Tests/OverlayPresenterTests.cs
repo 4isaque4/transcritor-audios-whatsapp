@@ -9,6 +9,7 @@ public sealed class OverlayPresenterTests
     [InlineData(TranscriptionStage.Exporting, "Obtendo audio...")]
     [InlineData(TranscriptionStage.Normalizing, "Preparando audio...")]
     [InlineData(TranscriptionStage.Transcribing, "Transcrevendo...")]
+    [InlineData(TranscriptionStage.Diarizing, "Separando as vozes...")]
     [InlineData(TranscriptionStage.Completed, "Concluido")]
     public async Task ReportAsync_Maps_Stages_To_Plain_Portuguese(
         TranscriptionStage stage,
@@ -21,6 +22,18 @@ public sealed class OverlayPresenterTests
 
         Assert.Equal(expected, view.Status);
         Assert.True(view.IsVisible);
+    }
+
+    [Fact]
+    public async Task ReportAsync_Prefixes_Stage_With_Current_Batch_Item()
+    {
+        var view = new FakeOverlayView();
+        var sut = new OverlayPresenter(view, new FakeClipboard());
+
+        await sut.SetBatchItemAsync(2, 5, "reuniao.ogg", CancellationToken.None);
+        await sut.ReportAsync(TranscriptionStage.Diarizing, null, CancellationToken.None);
+
+        Assert.Equal("Áudio 2 de 5 — reuniao.ogg — Separando as vozes...", view.Status);
     }
 
     [Fact]

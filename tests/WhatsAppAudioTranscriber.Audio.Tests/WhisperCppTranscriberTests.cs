@@ -1,5 +1,6 @@
 using WhatsAppAudioTranscriber.Audio;
 using WhatsAppAudioTranscriber.Core;
+using System.Text.Json;
 
 namespace WhatsAppAudioTranscriber.Audio.Tests;
 
@@ -17,16 +18,16 @@ public sealed class WhisperCppTranscriberTests : IDisposable
         var paths = new WhisperPaths("C:/vendor/whisper-cli.exe", "C:/vendor/model.bin");
         var sut = new WhisperCppTranscriber(runner, paths, preferVulkan: true);
 
-        var text = await sut.TranscribeAsync(wav, CancellationToken.None);
+        var segments = await sut.TranscribeAsync(wav, CancellationToken.None);
 
-        Assert.Equal("Teste de transcricao local", text);
+        Assert.Equal("Teste de transcricao local", Assert.Single(segments).Text);
         Assert.Equal(2, runner.Invocations.Count);
         Assert.Contains("-l", runner.Invocations[0].Arguments);
         Assert.Contains("pt", runner.Invocations[0].Arguments);
         Assert.DoesNotContain("--no-gpu", runner.Invocations[0].Arguments);
         Assert.Contains("--no-gpu", runner.Invocations[1].Arguments);
         Assert.All(runner.Invocations, invocation => Assert.True(invocation.CaptureOutputWithoutLogging));
-        Assert.False(File.Exists(Path.Combine(root, "audio.transcript.txt")));
+        Assert.False(File.Exists(Path.Combine(root, "audio.transcript.json")));
     }
 
     [Fact]
@@ -58,9 +59,10 @@ public sealed class WhisperCppTranscriberTests : IDisposable
                 Path.Combine(repository, "vendor", "models", "ggml-large-v3-turbo-q5_0.bin")),
             preferVulkan: false);
 
-        var text = await sut.TranscribeAsync(
+        var segments = await sut.TranscribeAsync(
             Path.Combine(repository, "tests", "fixtures", "synthetic-speech-pt-16k.wav"),
             CancellationToken.None);
+        var text = string.Join(' ', segments.Select(segment => segment.Text));
 
         Assert.Contains("teste", text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("transcri", text, StringComparison.OrdinalIgnoreCase);
@@ -89,7 +91,8 @@ public sealed class WhisperCppTranscriberTests : IDisposable
             if (failFirst && Invocations.Count == 1) return new ProcessResult(1, string.Empty, "gpu failed");
 
             var outputIndex = spec.Arguments.ToList().IndexOf("-of") + 1;
-            await File.WriteAllTextAsync(spec.Arguments[outputIndex] + ".txt", transcript, ct);
+            var json = $$"""{"transcription":[{"offsets":{"from":0,"to":1000},"text":{{JsonSerializer.Serialize(transcript)}}}]}""";
+            await File.WriteAllTextAsync(spec.Arguments[outputIndex] + ".json", json, ct);
             return new ProcessResult(0, string.Empty, string.Empty);
         }
     }

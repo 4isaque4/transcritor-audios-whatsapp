@@ -13,11 +13,17 @@ O aplicativo usa temporariamente a opção **Salvar como** do WhatsApp, converte
 
 ## Transcrever um arquivo salvo
 
-1. Salve o áudio em qualquer pasta.
-2. Arraste o arquivo sobre o atalho **Transcrever áudio** na Área de Trabalho.
-3. Aguarde o texto aparecer na janela flutuante.
+1. Salve um ou mais áudios em qualquer pasta.
+2. Selecione os arquivos desejados e arraste todos juntos sobre o atalho **Transcrever áudio** na Área de Trabalho.
+3. Aguarde a janela mostrar o andamento e todas as transcrições.
 
-O atalho aceita arquivos `.ogg`, `.opus`, `.mp3`, `.m4a` e `.wav`. O arquivo original permanece intacto.
+O atalho aceita arquivos `.ogg`, `.opus`, `.mp3`, `.m4a` e `.wav`. Os arquivos são processados um por vez e aparecem em uma única janela, separados pelo nome. O arquivo original permanece intacto.
+
+## Separação de vozes
+
+O aplicativo identifica automaticamente as mudanças de voz e usa rótulos como **Pessoa 1** e **Pessoa 2**. A numeração recomeça em cada áudio. Essa separação é uma estimativa e pode ser menos precisa quando as pessoas falam ao mesmo tempo, há muito ruído ou o áudio é muito curto.
+
+Todo o reconhecimento e a separação de vozes acontecem localmente no computador.
 
 ## Desenvolvimento
 
@@ -27,11 +33,13 @@ Requisitos:
 - .NET SDK 10;
 - Git LFS para obter o binário do FFmpeg;
 - modelo `ggml-large-v3-turbo-q5_0.bin` em `vendor/models/` para executar a transcrição.
+- modelos locais de diarização obtidos com `scripts/fetch-diarization-models.ps1`.
 
 Comandos principais:
 
 ```powershell
 git lfs pull
+powershell -ExecutionPolicy Bypass -File scripts/fetch-diarization-models.ps1
 dotnet test WhatsAppAudioTranscriber.slnx
 dotnet build WhatsAppAudioTranscriber.slnx -c Release
 ```
