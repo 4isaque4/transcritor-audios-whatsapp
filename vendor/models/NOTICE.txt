@@ -1,0 +1,9 @@
+Whisper large-v3-turbo Q5_0 model for whisper.cpp
+
+Source: https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+File: ggml-large-v3-turbo-q5_0.bin
+Size: 574041195 bytes
+SHA-256: 394221709CD5AD1F40C46E6031CA61BCE88931E6E088C188294C6D5A55FFA7E2
+
+The model is derived from OpenAI Whisper. Consult the upstream model card and
+repository for license and usage information.
