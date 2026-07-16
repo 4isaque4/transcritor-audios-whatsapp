@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 
 namespace WhatsAppAudioTranscriber.Core;
 
@@ -17,6 +18,28 @@ public sealed class TranscriptionCoordinator(
         await status.ReportAsync(TranscriptionStage.Exporting, null, ct);
         var source = await exporter.ExportUnderPointerAsync(workspace.NewPath(".ogg"), ct);
 
+        return await TranscribeSourceAsync(source, workspace, started, ct);
+    }
+
+    public async Task<TranscriptionResult> RunFileAsync(string sourcePath, CancellationToken ct)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var validatedPath = LocalAudioFile.Validate(sourcePath);
+        await using var workspace = await workspaceFactory.CreateAsync(ct);
+
+        await status.ReportAsync(TranscriptionStage.Exporting, null, ct);
+        var source = workspace.NewPath(Path.GetExtension(validatedPath));
+        File.Copy(validatedPath, source, overwrite: false);
+
+        return await TranscribeSourceAsync(source, workspace, started, ct);
+    }
+
+    private async Task<TranscriptionResult> TranscribeSourceAsync(
+        string source,
+        ITemporaryWorkspace workspace,
+        long started,
+        CancellationToken ct)
+    {
         await status.ReportAsync(TranscriptionStage.Normalizing, null, ct);
         var wav = await normalizer.NormalizeAsync(source, workspace.NewPath(".wav"), ct);
 

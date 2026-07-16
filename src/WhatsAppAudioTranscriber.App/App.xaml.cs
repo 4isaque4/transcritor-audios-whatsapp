@@ -18,23 +18,32 @@ public partial class App : System.Windows.Application
     private HwndSource? messageSource;
     private TrayIconService? tray;
     private CancellationTokenSource? currentRun;
+    private string? directFilePath;
     private int running;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        instanceMutex = new Mutex(initiallyOwned: true, "Local\\WhatsAppAudioTranscriber.Singleton", out var createdNew);
-        if (!createdNew)
+        directFilePath = e.Args.FirstOrDefault();
+        if (directFilePath is null)
         {
-            Shutdown();
-            return;
+            instanceMutex = new Mutex(initiallyOwned: true, "Local\\WhatsAppAudioTranscriber.Singleton", out var createdNew);
+            if (!createdNew)
+            {
+                Shutdown();
+                return;
+            }
         }
 
         overlay = new OverlayWindow();
         presenter = new OverlayPresenter(overlay, new WpfClipboardService());
         overlay.CopyRequested += presenter.CopyResult;
-        overlay.RetryRequested += () => _ = TriggerAsync();
+        overlay.RetryRequested += () => _ = directFilePath is null
+            ? TriggerAsync()
+            : TriggerFileAsync(directFilePath);
+        if (directFilePath is not null)
+            overlay.CloseRequested += () => Dispatcher.Invoke(Shutdown);
 
         try
         {
@@ -65,6 +74,12 @@ public partial class App : System.Windows.Application
                 transcriber,
                 presenter);
 
+            if (directFilePath is not null)
+            {
+                await TriggerFileAsync(directFilePath);
+                return;
+            }
+
             var handle = new WindowInteropHelper(overlay).EnsureHandle();
             messageSource = HwndSource.FromHwnd(handle);
             messageSource.AddHook(WindowMessageHook);
@@ -77,7 +92,8 @@ public partial class App : System.Windows.Application
         catch (Exception ex) when (ex is UserFacingException or FileNotFoundException)
         {
             await presenter.ShowErrorAsync(ex.Message);
-            tray = new TrayIconService(CancelCurrent, ExitApplication);
+            if (directFilePath is null)
+                tray = new TrayIconService(CancelCurrent, ExitApplication);
         }
     }
 
@@ -103,6 +119,37 @@ public partial class App : System.Windows.Application
         try
         {
             var result = await coordinator.RunAsync(currentRun.Token);
+            await presenter.ShowResultAsync(result.Text, result.Elapsed);
+        }
+        catch (UserFacingException ex)
+        {
+            await presenter.ShowErrorAsync(ex.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            await presenter.ShowErrorAsync("Transcricao cancelada.");
+        }
+        catch
+        {
+            await presenter.ShowErrorAsync("Nao foi possivel concluir a transcricao.");
+        }
+        finally
+        {
+            currentRun.Dispose();
+            currentRun = null;
+            Volatile.Write(ref running, 0);
+        }
+    }
+
+    private async Task TriggerFileAsync(string path)
+    {
+        if (coordinator is null || presenter is null) return;
+        if (Interlocked.Exchange(ref running, 1) == 1) return;
+
+        currentRun = new CancellationTokenSource();
+        try
+        {
+            var result = await coordinator.RunFileAsync(path, currentRun.Token);
             await presenter.ShowResultAsync(result.Text, result.Elapsed);
         }
         catch (UserFacingException ex)

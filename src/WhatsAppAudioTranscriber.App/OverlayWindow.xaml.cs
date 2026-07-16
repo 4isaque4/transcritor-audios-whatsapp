@@ -11,6 +11,7 @@ public partial class OverlayWindow : Window, IOverlayView
 
     public event Action? CopyRequested;
     public event Action? RetryRequested;
+    public event Action? CloseRequested;
 
     public string Status
     {
@@ -57,5 +58,9 @@ public partial class OverlayWindow : Window, IOverlayView
 
     private void Copy_Click(object sender, RoutedEventArgs e) => CopyRequested?.Invoke();
     private void Retry_Click(object sender, RoutedEventArgs e) => RetryRequested?.Invoke();
-    private void Close_Click(object sender, RoutedEventArgs e) => Hide();
+    private void Close_Click(object sender, RoutedEventArgs e)
+    {
+        if (CloseRequested is null) Hide();
+        else CloseRequested.Invoke();
+    }
 }
