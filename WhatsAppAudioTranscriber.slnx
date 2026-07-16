@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WhatsAppAudioTranscriber.Core/WhatsAppAudioTranscriber.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WhatsAppAudioTranscriber.Core.Tests/WhatsAppAudioTranscriber.Core.Tests.csproj" />
+  </Folder>
+</Solution>
