@@ -61,9 +61,6 @@ Nenhuma falha deve apagar ou modificar o arquivo original.
 
 ## Testes e validação
 
-- Testes unitários para validação de caminho e extensão.
-- Teste do fluxo por arquivo garantindo que o exportador do WhatsApp não seja usado.
-- Teste de preservação do arquivo original.
-- Testes do modo de inicialização com e sem argumento.
+- Um teste essencial para validação do arquivo recebido e escolha do modo por arquivo.
 - Compilação Release sem erros ou avisos.
 - Teste real arrastando um `.ogg` sobre o atalho instalado e verificando a janela flutuante.
