@@ -5,6 +5,23 @@ public sealed record NativeDependencyPaths(
     string WhisperCli,
     string WhisperModel)
 {
+    public static NativeDependencyPaths Resolve(string startDirectory)
+    {
+        var directory = new DirectoryInfo(startDirectory);
+        while (directory is not null)
+        {
+            var candidate = FromAppDirectory(directory.FullName);
+            if (File.Exists(candidate.Ffmpeg)
+                && File.Exists(candidate.WhisperCli)
+                && File.Exists(candidate.WhisperModel))
+                return candidate;
+
+            directory = directory.Parent;
+        }
+
+        return FromAppDirectory(startDirectory);
+    }
+
     public static NativeDependencyPaths FromAppDirectory(string appDirectory)
         => new(
             Path.Combine(appDirectory, "vendor", "ffmpeg", "ffmpeg.exe"),

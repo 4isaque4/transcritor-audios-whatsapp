@@ -1,0 +1,37 @@
+<Window x:Class="WhatsAppAudioTranscriber.App.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Transcricao do WhatsApp"
+        Width="440" SizeToContent="Height" MaxHeight="520"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        ShowActivated="False" Topmost="True" AllowsTransparency="True"
+        Background="Transparent">
+    <Border Background="#F0202225" BorderBrush="#3AFFFFFF" BorderThickness="1"
+            CornerRadius="14" Padding="18">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.45"/>
+        </Border.Effect>
+        <StackPanel>
+            <DockPanel>
+                <TextBlock Text="Transcricao do audio" Foreground="White"
+                           FontSize="16" FontWeight="SemiBold"/>
+                <Button DockPanel.Dock="Right" Content="×" Click="Close_Click"
+                        Width="28" Height="28" FontSize="17" Foreground="#D9FFFFFF"
+                        Background="Transparent" BorderThickness="0"/>
+            </DockPanel>
+            <TextBlock x:Name="StatusText" Text="Pronto" Foreground="#B8FFFFFF"
+                       Margin="0,8,0,0" TextWrapping="Wrap"/>
+            <TextBox x:Name="TranscriptText" IsReadOnly="True" TextWrapping="Wrap"
+                     AcceptsReturn="True" MaxHeight="330" MinHeight="56"
+                     VerticalScrollBarVisibility="Auto" Margin="0,12,0,0"
+                     Padding="10" Foreground="White" Background="#50141719"
+                     BorderBrush="#30FFFFFF"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="Copiar" Click="Copy_Click" Padding="14,7"/>
+                <Button Content="Transcrever novamente" Click="Retry_Click"
+                        Padding="14,7" Margin="8,0,0,0"/>
+                <Button Content="Fechar" Click="Close_Click" Padding="14,7" Margin="8,0,0,0"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

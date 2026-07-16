@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/WhatsAppAudioTranscriber.App/WhatsAppAudioTranscriber.App.csproj" />
     <Project Path="src/WhatsAppAudioTranscriber.Audio/WhatsAppAudioTranscriber.Audio.csproj" />
     <Project Path="src/WhatsAppAudioTranscriber.Core/WhatsAppAudioTranscriber.Core.csproj" />
     <Project Path="src/WhatsAppAudioTranscriber.Windows/WhatsAppAudioTranscriber.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/WhatsAppAudioTranscriber.App.Tests/WhatsAppAudioTranscriber.App.Tests.csproj" />
     <Project Path="tests/WhatsAppAudioTranscriber.Audio.Tests/WhatsAppAudioTranscriber.Audio.Tests.csproj" />
     <Project Path="tests/WhatsAppAudioTranscriber.Core.Tests/WhatsAppAudioTranscriber.Core.Tests.csproj" />
     <Project Path="tests/WhatsAppAudioTranscriber.Windows.Tests/WhatsAppAudioTranscriber.Windows.Tests.csproj" />
