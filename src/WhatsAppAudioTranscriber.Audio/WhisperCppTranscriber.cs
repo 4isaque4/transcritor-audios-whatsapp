@@ -52,7 +52,14 @@ public sealed class WhisperCppTranscriber(
             ct);
 
         if (result.ExitCode != 0 || !File.Exists(outputFile)) return null;
-        var text = (await File.ReadAllTextAsync(outputFile, ct)).Trim();
-        return string.IsNullOrWhiteSpace(text) ? null : text;
+        try
+        {
+            var text = (await File.ReadAllTextAsync(outputFile, ct)).Trim();
+            return string.IsNullOrWhiteSpace(text) ? null : text;
+        }
+        finally
+        {
+            File.Delete(outputFile);
+        }
     }
 }

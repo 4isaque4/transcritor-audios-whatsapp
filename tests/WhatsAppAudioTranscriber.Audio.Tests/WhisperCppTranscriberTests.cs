@@ -26,6 +26,7 @@ public sealed class WhisperCppTranscriberTests : IDisposable
         Assert.DoesNotContain("--no-gpu", runner.Invocations[0].Arguments);
         Assert.Contains("--no-gpu", runner.Invocations[1].Arguments);
         Assert.All(runner.Invocations, invocation => Assert.True(invocation.CaptureOutputWithoutLogging));
+        Assert.False(File.Exists(Path.Combine(root, "audio.transcript.txt")));
     }
 
     [Fact]
