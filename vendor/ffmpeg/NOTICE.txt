@@ -1,0 +1,12 @@
+FFmpeg 8.1.2 essentials build for Windows x64
+
+Source page: https://ffmpeg.org/download.html
+Binary provider linked by FFmpeg: https://www.gyan.dev/ffmpeg/builds/
+Archive: ffmpeg-release-essentials.zip
+Archive SHA-256: DB580001CAA24AC104C8CB856CD113A87B0A443F7BDF47D8C12B1D740584A2EC
+ffmpeg.exe SHA-256: 1326DDE4C84FF1F96FE6B8916C5BED29E163E9B5DCCF995F6F3DB069D143EC5E
+Reported version: 8.1.2-essentials_build-www.gyan.dev
+
+FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version
+2.1 or later; this particular build reports GPL components enabled. See the
+upstream project and the binary provider for the complete license notices.
