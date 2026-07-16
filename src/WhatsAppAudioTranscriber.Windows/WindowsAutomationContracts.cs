@@ -6,6 +6,11 @@ public sealed record ScreenRectangle(int X, int Y, int Width, int Height);
 
 public sealed record RecognizedScreenText(string Text, ScreenRectangle Bounds);
 
+public sealed record ForegroundWindowInfo(
+    nint Hwnd,
+    string ProcessName,
+    string Title);
+
 public sealed record WindowIdentity(
     nint Hwnd,
     int ProcessId,
@@ -46,4 +51,16 @@ public interface IScreenTextReader
 public interface IPointerInput
 {
     void LeftClick(ScreenPoint point);
+}
+
+public interface IForegroundWindowProbe
+{
+    ForegroundWindowInfo? GetForegroundWindow();
+}
+
+public interface IKeyboardInput
+{
+    void SelectAll();
+    void TypeText(string text);
+    void PressEnter();
 }

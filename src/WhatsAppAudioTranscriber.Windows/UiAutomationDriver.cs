@@ -8,6 +8,9 @@ public sealed class UiAutomationDriver : IUiAutomationDriver
     private readonly RenderedMenuItemInvoker renderedMenuInvoker = new(
         new WindowsOcrScreenTextReader(),
         new PointerInput());
+    private readonly SaveDialogKeyboardCompleter saveDialogKeyboardCompleter = new(
+        new ForegroundWindowProbe(),
+        new KeyboardInput());
     private ScreenPoint? contextMenuAnchor;
 
     public void OpenContextMenu(ScreenPoint point)
@@ -63,6 +66,7 @@ public sealed class UiAutomationDriver : IUiAutomationDriver
         while (DateTime.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
+            if (saveDialogKeyboardCompleter.TryComplete(destinationPath)) return;
             var dialog = FindSaveDialog();
             if (dialog is not null && TryCompleteDialog(dialog, destinationPath)) return;
             await Task.Delay(100, ct);
