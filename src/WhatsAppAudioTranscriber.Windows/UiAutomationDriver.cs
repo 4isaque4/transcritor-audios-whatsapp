@@ -5,8 +5,14 @@ namespace WhatsAppAudioTranscriber.Windows;
 
 public sealed class UiAutomationDriver : IUiAutomationDriver
 {
+    private readonly RenderedMenuItemInvoker renderedMenuInvoker = new(
+        new WindowsOcrScreenTextReader(),
+        new PointerInput());
+    private ScreenPoint? contextMenuAnchor;
+
     public void OpenContextMenu(ScreenPoint point)
     {
+        contextMenuAnchor = point;
         _ = NativeMethods.SetCursorPos(point.X, point.Y);
         NativeMethods.mouse_event(NativeMethods.MouseEventRightDown, 0, 0, 0, 0);
         NativeMethods.mouse_event(NativeMethods.MouseEventRightUp, 0, 0, 0, 0);
@@ -37,7 +43,15 @@ public sealed class UiAutomationDriver : IUiAutomationDriver
             await Task.Delay(100, ct);
         }
 
-        return false;
+        if (contextMenuAnchor is null) return false;
+
+        PressKey(NativeMethods.VirtualKeyEnd);
+        await Task.Delay(150, ct);
+        return await renderedMenuInvoker.InvokeAsync(
+                contextMenuAnchor,
+                name,
+                TimeSpan.FromSeconds(2),
+                ct);
     }
 
     public async Task CompleteSaveDialogAsync(
@@ -60,8 +74,13 @@ public sealed class UiAutomationDriver : IUiAutomationDriver
 
     public void PressEscape()
     {
-        NativeMethods.keybd_event(NativeMethods.VirtualKeyEscape, 0, 0, 0);
-        NativeMethods.keybd_event(NativeMethods.VirtualKeyEscape, 0, NativeMethods.KeyEventKeyUp, 0);
+        PressKey(NativeMethods.VirtualKeyEscape);
+    }
+
+    private static void PressKey(byte virtualKey)
+    {
+        NativeMethods.keybd_event(virtualKey, 0, 0, 0);
+        NativeMethods.keybd_event(virtualKey, 0, NativeMethods.KeyEventKeyUp, 0);
     }
 
     private static AutomationElement? FindSaveDialog()

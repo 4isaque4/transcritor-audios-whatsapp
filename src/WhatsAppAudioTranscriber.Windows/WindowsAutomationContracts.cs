@@ -2,6 +2,10 @@ namespace WhatsAppAudioTranscriber.Windows;
 
 public sealed record ScreenPoint(int X, int Y);
 
+public sealed record ScreenRectangle(int X, int Y, int Width, int Height);
+
+public sealed record RecognizedScreenText(string Text, ScreenRectangle Bounds);
+
 public sealed record WindowIdentity(
     nint Hwnd,
     int ProcessId,
@@ -30,4 +34,16 @@ public interface IUiAutomationDriver
 public interface IFileWaiter
 {
     Task<bool> WaitForStableFileAsync(string path, TimeSpan timeout, CancellationToken ct);
+}
+
+public interface IScreenTextReader
+{
+    Task<IReadOnlyList<RecognizedScreenText>> ReadAsync(
+        ScreenRectangle region,
+        CancellationToken ct);
+}
+
+public interface IPointerInput
+{
+    void LeftClick(ScreenPoint point);
 }
