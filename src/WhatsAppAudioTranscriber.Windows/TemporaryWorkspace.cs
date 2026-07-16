@@ -1,3 +1,4 @@
+using System.IO;
 using WhatsAppAudioTranscriber.Core;
 
 namespace WhatsAppAudioTranscriber.Windows;

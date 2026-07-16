@@ -1,0 +1,33 @@
+namespace WhatsAppAudioTranscriber.Windows;
+
+public sealed record ScreenPoint(int X, int Y);
+
+public sealed record WindowIdentity(
+    nint Hwnd,
+    int ProcessId,
+    ScreenPoint ScreenPoint,
+    string ProcessName,
+    string ExecutablePath);
+
+public interface IWindowProbe
+{
+    WindowIdentity GetWindowUnderPointer();
+}
+
+public interface IWhatsAppWindowGuard
+{
+    WindowIdentity ValidateWindowUnderPointer();
+}
+
+public interface IUiAutomationDriver
+{
+    void OpenContextMenu(ScreenPoint point);
+    Task<bool> InvokeMenuItemAsync(int processId, string name, TimeSpan timeout, CancellationToken ct);
+    Task CompleteSaveDialogAsync(string destinationPath, TimeSpan timeout, CancellationToken ct);
+    void PressEscape();
+}
+
+public interface IFileWaiter
+{
+    Task<bool> WaitForStableFileAsync(string path, TimeSpan timeout, CancellationToken ct);
+}
